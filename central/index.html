@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#042D35">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://zfupbpazebjzxglthzfl.supabase.co; base-uri 'none'; form-action 'none'">
+<title>S.W.W.S Central</title>
+<!-- S.W.W.S Central · MINI CENTRAL no telefone — etapa 1: SÓ CONSULTA (Central 2.39).
+     Lê da nuvem pelas funções swws_mini_* (supabase_migracao_mini_central.sql). Entra com e-mail, senha e o código
+     do Authenticator. Aqui só existe a chave PÚBLICA; a chave secreta e a chave privada ficam no PC da Central.
+     Nada nesta página grava, bloqueia ou libera: as ações (etapa 2) serão ordens assinadas pela Central no PC. -->
+<style>
+:root{--teal:#042D35;--teal2:#0E4A54;--teal3:#165A65;--ouro:#C9A44C;--ouro2:#E2C77E;--ouro-t:#8A6A1F;--fundo:#F3F1EE;--linha:#DDD6D2;
+--tinta:#10242A;--cinza:#55626A;--ok:#1E6B43;--aviso:#8A5A00;--ruim:#9B1C1C}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--tinta);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--fundo)}
+header.topo{background:var(--teal);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 20px 16px;display:flex;flex-direction:column;gap:6px}
+.marca{font-size:12px;letter-spacing:.08em;font-weight:600;color:var(--ouro2)}
+h1{margin:0;font-size:24px;font-weight:700;overflow-wrap:anywhere}
+.sub{font-size:13px;color:#D5E4E6}
+.linha-topo{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.voltar{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:14px;font-weight:600;color:var(--ouro2);text-decoration:none;align-self:flex-start;background:none;border:0;padding:0}
+.bt-topo{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--teal3);background:var(--teal2);color:#fff;font-size:13px;font-weight:600}
+main{flex:1;padding:14px 16px calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.cartao{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;color:var(--tinta);text-decoration:none;text-align:left;width:100%}
+a.cartao:active,button.cartao:active{background:#F7F5F2}
+.grade2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.num{font-size:30px;font-weight:700;line-height:1.1}
+.t14{font-size:14px;font-weight:600}
+.t12{font-size:12px;color:var(--cinza)}
+.t13{font-size:13px;color:var(--cinza);overflow-wrap:anywhere}
+.nome{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.entre{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.selo{font-size:12px;font-weight:700;white-space:nowrap;padding:3px 8px;border-radius:999px;border:1.5px solid currentColor;background:#fff}
+.c-ok{color:var(--ok)}.c-aviso{color:var(--aviso)}.c-ruim{color:var(--ruim)}.c-ouro{color:var(--ouro-t)}
+h2{margin:6px 0 0;font-size:13px;letter-spacing:.06em;font-weight:600;color:var(--cinza);text-transform:uppercase}
+h3{margin:4px 0 0;font-size:13px;font-weight:700;color:var(--ouro-t)}
+.par{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ECE7E3;font-size:14px}
+.par:last-child{border-bottom:0}
+.par span:first-child{color:var(--cinza)}
+.par span:last-child{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.pilulas{display:flex;gap:8px;flex-wrap:wrap}
+.pilula{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);font-size:14px;font-weight:700}
+.pilula[aria-pressed="true"]{background:var(--teal);color:#fff}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-size:13px;font-weight:600}
+.campo input{height:48px;border-radius:10px;border:1px solid #A9A29D;background:#fff;color:var(--tinta);padding:0 12px;font-size:16px;width:100%}
+.bt{min-height:50px;border-radius:12px;border:0;background:var(--teal);color:#fff;font-size:16px;font-weight:700;width:100%}
+.bt[disabled]{opacity:.6}
+.bt2{min-height:44px;border-radius:10px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);font-size:14px;font-weight:700;padding:0 14px}
+.erro{margin:0;font-size:14px;font-weight:600;color:var(--ruim)}
+.nota{margin:0;font-size:12px;line-height:1.45;color:var(--cinza)}
+.faixa{background:#FBE1E1;color:#7F1D1D;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600}
+nav.abas{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#fff;border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom)}
+nav.abas div{display:flex;width:100%;max-width:560px}
+nav.abas a{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--cinza);text-decoration:none;position:relative}
+nav.abas a[aria-current="page"]{color:var(--teal);font-weight:700;box-shadow:inset 0 3px 0 var(--ouro)}
+nav.abas b{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--ruim);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--linha)}
+.tabs button{flex:1;min-height:48px;border:0;background:transparent;font-size:13px;font-weight:700;color:var(--cinza)}
+.tabs button[aria-selected="true"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(--ouro)}
+.mini{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}
+.mini span:first-child{font-size:11px;color:var(--cinza)}
+.mini span:last-child{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+pre{margin:0;background:#0B2A30;color:#E6EEF0;border-radius:10px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace}
+.passo{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.passo.falhou{background:#FBE1E1;border-color:var(--ruim)}
+.corta2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entrada{padding:24px 20px;display:flex;flex-direction:column;gap:16px}
+.qr{align-self:center;width:200px;height:200px;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:8px}
+.segredo{font-family:ui-monospace,Consolas,monospace;font-size:14px;font-weight:700;overflow-wrap:anywhere;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;user-select:all}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+"use strict";
+// Endereço público da central da S.W.W.S (a chave abaixo é a chave PÚBLICA: sozinha não lê nada da mini Central)
+const NUVEM = window.SWWS_NUVEM || {
+  url: "https://zfupbpazebjzxglthzfl.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmdXBicGF6ZWJqenhnbHRoemZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNzIzODIsImV4cCI6MjEwNzk0ODM4Mn0.HVaXqPfuD1cLFIM12TyBdMLztRH7Mb9sD41NkGiGgfk"
+};
+const INATIVO_MIN = 30;                 // sem tocar na tela por 30 min: sai sozinho
+const ATUALIZA_S = 60;                  // relê a nuvem a cada 60 s com a página aberta
+const TIPOS = { erro_interno: "Erro interno", banco: "Banco de dados", tela: "Erro na tela", mensagem: "Mensagem de erro",
+  login: "Login", rede: "Rede (equipamento)", internet: "Internet (servidor)", energia: "Energia (servidor)" };
+const SISTEMAS = { vendas: "S.W.W.S Vendas", nfse: "Emissor NFS-e", atende: "S.W.W.S Atende" };
+const PEND = { descricao: "Descrição", codigo_barras: "Código de barras", ncm: "NCM", cest: "CEST", unidade: "Unidade",
+  numeros: "Preço/custo/estoque", fiscal: "Fiscal" };
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const CTX_PROPRIOS = ["eventos_windows", "rede_do_servidor", "ligado_desde"];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const p2 = v => String(v).padStart(2, "0");
+const docL = v => String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+const cnpjF = c => { const d = docL(c);
+  if (/^[0-9A-Z]{12}\d{2}$/.test(d)) return d.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+  if (/^\d{11}$/.test(d)) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+  return String(c || "—"); };
+const sistemaNome = s => { s = String(s || "").trim(); return s ? (SISTEMAS[s] || s.toUpperCase()) : "Sem sistema"; };
+const sistemaDe = l => { const s = String(l.sistema || "").trim(); if (s) return s;
+  const v = String(l.versao || "").trim().toUpperCase();
+  if (v.startsWith("VENDAS")) return "vendas"; if (v.startsWith("ATENDE")) return "atende"; return /^\d/.test(v) ? "nfse" : ""; };
+const momento = v => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d; };
+const dataBR = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
+const dataHora = (v, seg) => { const d = momento(v); if (!d) return "—";
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}` + (seg ? ":" + p2(d.getSeconds()) : ""); };
+const hora = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const ha = v => { const d = momento(v); if (!d) return "—"; const m = Math.round((Date.now() - d) / 60000);
+  if (m < 1) return "agora"; if (m < 60) return `há ${m} min`; if (m < 1440) return `há ${Math.floor(m / 60)} h`;
+  const dias = Math.floor(m / 1440); return dias === 1 ? "ontem" : `há ${dias} dias`; };
+const diasAte = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); if (!m) return null;
+  const h = new Date(); return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
+const plural = (q, um, muitos) => `${q} ${q === 1 ? um : muitos}`;
+
+// ------------------------------------------------------------------ regras (as mesmas contas da Central)
+function situacao(l) {                 // {t: texto, c: ok|aviso|ruim, peso: ordem de urgência}
+  if (l.bloqueado) return { t: "Bloqueado", c: "ruim", peso: 0 };
+  if (l.instalacao_ate) { const d = momento(l.instalacao_ate);
+    return d && d < new Date() ? { t: "Instalação vencida", c: "ruim", peso: 1 } : { t: "Instalação (1 dia)", c: "aviso", peso: 3 }; }
+  const d = diasAte(l.vencimento);
+  if (d === null) return { t: "Sem vencimento", c: "aviso", peso: 5 };
+  if (d < 0) return { t: d === -1 ? "Vencida ontem" : `Vencida há ${-d} dias`, c: "ruim", peso: 1 };
+  if (d === 0) return { t: "Vence hoje", c: "aviso", peso: 2 };
+  if (d <= 7) return { t: d === 1 ? "Vence amanhã" : `Vence em ${d} dias`, c: "aviso", peso: 2 };
+  return { t: "Liberado", c: "ok", peso: 9 };
+}
+function pendencias(l) { const p = l.pendencias; if (!p || typeof p !== "object") return null;
+  return { produtos: n(p.produtos), campos: n(p.campos), por_tipo: p.por_tipo && typeof p.por_tipo === "object" ? p.por_tipo : {} }; }
+function notasMes(l, modelo) {           // {txt, atrasado} ou null (versão antiga do Vendas)
+  const d = l.documentos; if (!d || typeof d !== "object") return null;
+  const q = n((d[modelo] || {}).mes), ref = String(d.mes_ref || ""), h = new Date();
+  const atual = `${h.getFullYear()}-${p2(h.getMonth() + 1)}`;
+  if (ref && ref !== atual) return { txt: `${q} (${MESES[+ref.slice(5, 7) - 1] || "?"}/${ref.slice(0, 4)})`, atrasado: true };
+  return { txt: String(q), atrasado: false };
+}
+function falhou(resp) { if (String(resp).toLowerCase() === "erro") return true; const v = parseInt(resp, 10); return !isNaN(v) && v >= 400; }
+function linhaDoTempo(dados) {           // rastro (servidor) + rastro_tela (tela) juntos pela hora
+  const out = []; const d = dados || {};
+  (Array.isArray(d.rastro_tela) ? d.rastro_tela : []).forEach((x, i) => { if (x && typeof x === "object") out.push({ hora: String(x.hora || ""),
+    tela: String(x.tela || ""), origem: "Tela", acao: String(x.acao || ""), alvo: String(x.alvo || ""), resp: "", ms: "", vezes: "", falhou: false, o: [0, i] }); });
+  (Array.isArray(d.rastro) ? d.rastro : []).forEach((x, i) => { if (x && typeof x === "object") out.push({ hora: String(x.hora || ""),
+    tela: String(x.tela || ""), origem: "Servidor", acao: String(x.acao || ""), alvo: "", resp: x.resp != null ? String(x.resp) : "",
+    ms: x.ms != null ? String(x.ms) : "", vezes: x.vezes != null && x.vezes !== 1 ? String(x.vezes) : "", falhou: falhou(x.resp), o: [1, i] }); });
+  out.sort((a, b) => a.hora < b.hora ? -1 : a.hora > b.hora ? 1 : a.o[0] - b.o[0] || a.o[1] - b.o[1]);
+  return out;
+}
+function textoLog(dados) { const l = (dados || {}).log || []; return typeof l === "string" ? l : (Array.isArray(l) ? l.map(String).join("\n") : ""); }
+function horaEvento(v) { if (!v) return "—"; const s = String(v).trim(); const d = new Date(s.replace(" ", "T")); if (isNaN(d)) return s;
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(s)) return dataHora(d, true);
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}:${m[6] || "00"}` : s; }
+function energia(dados) { const ctx = (dados || {}).contexto; if (!ctx || typeof ctx !== "object" || Array.isArray(ctx)) return null;
+  const ev = Array.isArray(ctx.eventos_windows) ? ctx.eventos_windows : [];
+  const eventos = ev.filter(Boolean).map(e => typeof e === "object" ? { hora: horaEvento(e.hora), id: e.id != null ? String(e.id) : "—",
+    texto: String(e.texto || "—").split(/\s+/).join(" ") } : { hora: "—", id: "—", texto: String(e).split(/\s+/).join(" ") });
+  const rede = String(ctx.rede_do_servidor || "").trim(), ligado = ctx.ligado_desde;
+  if (!eventos.length && !rede && !ligado) return null;
+  return { eventos, rede, ligado: ligado ? horaEvento(ligado) : "" }; }
+function textoEnergia(i) { if (!i) return ""; const l = [];
+  if (i.rede) l.push("Rede do servidor: " + i.rede); if (i.ligado) l.push("Ligado desde: " + i.ligado);
+  if (i.eventos.length) { l.push("── eventos do Windows ──"); i.eventos.forEach(e => l.push(`${e.hora}  [${e.id}]  ${e.texto}`)); }
+  return l.join("\n"); }
+function textoContexto(dados) { const d = dados || {}, ctx = d.contexto;
+  if (!ctx || (typeof ctx === "object" && !Object.keys(ctx).length)) return "(sem detalhes técnicos)" + (d.cortado ? "\nO Vendas cortou os dados desta falha (grandes demais)." : "");
+  if (typeof ctx !== "object" || Array.isArray(ctx)) return String(typeof ctx === "object" ? JSON.stringify(ctx, null, 2) : ctx);
+  const partes = []; ["traceback", "pilha"].forEach(k => { if (ctx[k]) partes.push(`── ${k} ──\n${ctx[k]}`); });
+  const resto = {}; Object.keys(ctx).forEach(k => { if (!["traceback", "pilha", "chave"].includes(k) && !CTX_PROPRIOS.includes(k)) resto[k] = ctx[k]; });
+  if (Object.keys(resto).length) partes.push("── outros ──\n" + JSON.stringify(resto, null, 2));
+  return partes.join("\n\n") || "(sem outros detalhes técnicos)"; }
+
+// ------------------------------------------------------------------ nuvem e sessão
+const est = { passo: "entrar", sessao: null, tmp: null, fator: "", totp: null, erro: "", ocupado: false, painel: null, lido: null,
+  falhas: null, falhasDe: "", todas: false, falha: null, aba: "falha", busca: "", filtro: "todos", aviso: "" };
+const guarda = {
+  ler() { try { return JSON.parse(sessionStorage.getItem("swws_mini") || "null"); } catch (_) { return this.s || null; } },
+  gravar(s) { this.s = s; try { s ? sessionStorage.setItem("swws_mini", JSON.stringify(s)) : sessionStorage.removeItem("swws_mini"); } catch (_) { } }
+};
+const TRADUZ = [[/invalid login credentials/i, "E-mail ou senha incorretos."], [/invalid totp code/i, "Código incorreto. Confira o Authenticator."],
+  [/rate limit|too many/i, "Muitas tentativas. Espere um minuto e tente de novo."], [/sem acesso/i, "Este usuário não está liberado para a mini Central."],
+  [/failed to fetch|networkerror|load failed/i, "Sem conexão com a nuvem. Confira a internet."], [/email not confirmed/i, "O e-mail deste usuário ainda não foi confirmado no Supabase."]];
+const mensagem = e => { const t = String(e && e.message || e || ""); const r = TRADUZ.find(x => x[0].test(t)); return r ? r[1] : (t || "Não deu certo. Tente de novo."); };
+async function chamar(caminho, corpo, token, metodo) {
+  const r = await fetch(NUVEM.url + caminho, { method: metodo || "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", apikey: NUVEM.key, Authorization: "Bearer " + (token || NUVEM.key) },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  let j = null; try { j = await r.json(); } catch (_) { }
+  if (!r.ok) { const e = new Error((j && (j.error_description || j.msg || j.message || j.error)) || "Erro " + r.status); e.status = r.status; throw e; }
+  return j;
+}
+function guardarSessao(v) { est.sessao = { access: v.access_token, refresh: v.refresh_token, exp: Date.now() + n(v.expires_in || 3600) * 1000 }; guarda.gravar(est.sessao); }
+async function renovar() {
+  if (!est.sessao || !est.sessao.refresh) return false;
+  try { guardarSessao(await chamar("/auth/v1/token?grant_type=refresh_token", { refresh_token: est.sessao.refresh })); return true; } catch (_) { return false; }
+}
+async function rpc(nome, corpo, denovo) {
+  if (!est.sessao) throw new Error("sem acesso");
+  if (est.sessao.exp - Date.now() < 60000 && !denovo) await renovar();
+  try { return await chamar("/rest/v1/rpc/" + nome, corpo || {}, est.sessao.access); }
+  catch (e) { if (e.status === 401 && !denovo && await renovar()) return rpc(nome, corpo, true); throw e; }
+}
+function sair(aviso) {
+  const s = est.sessao; est.sessao = null; guarda.gravar(null);
+  if (s) chamar("/auth/v1/logout", {}, s.access).catch(() => { });
+  Object.assign(est, { passo: "entrar", tmp: null, fator: "", totp: null, painel: null, falhas: null, falha: null, erro: "", aviso: aviso || "", ocupado: false });
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  desenhar();
+}
+async function entrar(email, senha) {
+  const r = await chamar("/auth/v1/token?grant_type=password", { email, password: senha });
+  est.tmp = { access: r.access_token };
+  const fatores = (r.user && r.user.factors) || [];
+  const pronto = fatores.find(f => f.factor_type === "totp" && f.status === "verified");
+  if (pronto) { est.fator = pronto.id; est.passo = "codigo"; return; }
+  for (const f of fatores) if (f.status !== "verified") await chamar("/auth/v1/factors/" + f.id, undefined, est.tmp.access, "DELETE").catch(() => { });
+  const novo = await chamar("/auth/v1/factors", { factor_type: "totp", friendly_name: "Mini Central " + Date.now() }, est.tmp.access);
+  est.fator = novo.id; est.totp = novo.totp || {}; est.passo = "cadastrar";
+}
+async function confirmar(codigo) {
+  const d = await chamar(`/auth/v1/factors/${est.fator}/challenge`, {}, est.tmp.access);
+  guardarSessao(await chamar(`/auth/v1/factors/${est.fator}/verify`, { challenge_id: d.id, code: codigo }, est.tmp.access));
+  est.tmp = null; est.totp = null;
+  try { await carregar(); } catch (e) { const t = mensagem(e); sair(t); return; }
+  est.passo = "dentro"; if (!location.hash) location.hash = "#/inicio";
+}
+async function carregar() { est.painel = await rpc("swws_mini_painel"); est.lido = new Date(); }
+async function carregarFalhas() { est.falhas = await rpc("swws_mini_falhas", { p_ref: est.falhasDe || null, p_todas: est.todas }); }
+
+// ------------------------------------------------------------------ telas
+const ICO = { inicio: '<path d="M3 11l9-7 9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .8 3.2 2.5 3.6 5.2"/>',
+  pedidos: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>', falhas: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v5M12 17.5v.5"/>' };
+const svg = (k, t) => `<svg aria-hidden="true" width="${t || 22}" height="${t || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+const SETA = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const rota = () => { const p = (location.hash || "#/inicio").slice(2).split("/"); return { tela: p[0] || "inicio", id: decodeURIComponent(p[1] || "") }; };
+const lics = () => (est.painel && est.painel.licencas) || [];
+const peds = () => (est.painel && est.painel.pedidos) || [];
+const totalFalhas = () => lics().reduce((s, l) => s + n(l.falhas), 0);
+function topo(titulo, sub, extra) { return `<header class="topo">${extra || '<span class="marca">S.W.W.S CENTRAL</span>'}<div class="linha-topo"><h1>${esc(titulo)}</h1>${sub && sub.selo || ""}</div>${sub && sub.txt ? `<span class="sub">${sub.txt}</span>` : ""}</header>`; }
+function abas(atual) { const q = peds().length, f = totalFalhas();
+  const a = (k, t, b) => `<a href="#/${k}"${atual === k ? ' aria-current="page"' : ""}>${svg(k)}${t}${b ? `<b>${b > 99 ? "99+" : b}</b>` : ""}</a>`;
+  return `<nav class="abas" aria-label="Seções"><div>${a("inicio", "Início")}${a("clientes", "Clientes")}${a("pedidos", "Pedidos", q)}${a("falhas", "Falhas", f)}</div></nav>`; }
+function cartaoLic(l) { const s = situacao(l), extra = [];
+  if (n(l.boletos_vencidos)) extra.push(plural(n(l.boletos_vencidos), "boleto vencido", "boletos vencidos"));
+  if (n(l.falhas)) extra.push(plural(n(l.falhas), "falha aberta", "falhas abertas"));
+  return `<a class="cartao" href="#/cliente/${esc(l.ref)}"><span class="entre"><span class="nome">${esc(l.cliente || "(sem nome)")}</span><span class="selo c-${s.c}">${esc(s.t)}</span></span>
+<span class="t13">${esc(cnpjF(l.cnpj))} · ${esc(sistemaNome(sistemaDe(l)))}</span>
+<span class="t12">Vence em ${dataBR(l.vencimento)}${extra.length ? " · " + esc(extra.join(" · ")) : ""}</span></a>`; }
+
+function telaEntrar() {
+  const cab = `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><h1>Mini Central</h1><span class="sub">Consulta pelo telefone</span></header>`;
+  const erro = est.erro ? `<p class="erro" role="alert">${esc(est.erro)}</p>` : "", aviso = est.aviso ? `<div class="faixa">${esc(est.aviso)}</div>` : "";
+  const oc = est.ocupado ? " disabled" : "";
+  if (est.passo === "entrar") return cab + `<form class="entrada" id="f-entrar" autocomplete="on">${aviso}
+<div class="campo"><label for="en-email">E-mail</label><input id="en-email" name="username" type="email" autocomplete="username" inputmode="email" required></div>
+<div class="campo"><label for="en-senha">Senha</label><input id="en-senha" name="password" type="password" autocomplete="current-password" required></div>
+${erro}<button class="bt" type="submit"${oc}>${est.ocupado ? "Entrando…" : "Entrar"}</button>
+<p class="nota">Depois da senha a página pede o código do Authenticator. Esta página só consulta: nada aqui bloqueia, libera ou apaga.</p></form>`;
+  const campo = `<div class="campo"><label for="en-cod">Código do Authenticator (6 números)</label><input id="en-cod" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" required></div>
+${erro}<button class="bt" type="submit"${oc}>${est.ocupado ? "Conferindo…" : "Confirmar"}</button><button class="bt2" type="button" data-acao="sair">Voltar</button>`;
+  if (est.passo === "codigo") return cab + `<form class="entrada" id="f-codigo">${campo}</form>`;
+  const t = est.totp || {}, qr = String(t.qr_code || "");
+  return cab + `<form class="entrada" id="f-codigo"><p class="nota" style="font-size:14px;color:var(--tinta)"><strong>Primeira vez neste usuário.</strong> Abra o Authenticator no telefone, toque em adicionar conta e leia o código abaixo (ou digite a chave). Depois digite os 6 números que ele mostrar.</p>
+${/^data:image\//.test(qr) ? `<img class="qr" alt="Código para ler com o Authenticator" src="${esc(qr)}">` : ""}
+<div class="campo"><span class="t12">Chave para digitar no Authenticator</span><div class="segredo">${esc(t.secret || "—")}</div></div>${campo}</form>`;
+}
+function telaInicio() { const L = lics(); const venc = L.filter(l => !l.bloqueado && situacao(l).peso === 2).length, vencidas = L.filter(l => !l.bloqueado && situacao(l).peso === 1).length;
+  const bol = L.filter(l => n(l.boletos_vencidos)).length, fal = totalFalhas(), avi = L.reduce((s, l) => s + n(l.avisos), 0), q = peds().length;
+  const aten = L.map(l => ({ l, s: situacao(l) })).filter(x => x.s.peso <= 2 || n(x.l.boletos_vencidos) || n(x.l.falhas))
+    .sort((a, b) => a.s.peso - b.s.peso || n(b.l.falhas) - n(a.l.falhas)).slice(0, 8);
+  const tile = (h, v, cor, t, s) => `<a class="cartao" href="${h}"><span class="num${v && cor ? " c-" + cor : ""}">${v}</span><span class="t14">${t}</span><span class="t12">${s}</span></a>`;
+  return `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><div class="linha-topo"><h1>Início</h1><span style="display:flex;gap:8px"><button class="bt-topo" data-acao="atualizar">Atualizar</button><button class="bt-topo" data-acao="sair">Sair</button></span></div>
+<span class="sub">Dados da nuvem · lido às ${est.lido ? hora(est.lido) : "—"} · ${plural(L.length, "licença", "licenças")}</span></header>
+<main><div class="grade2">${tile("#/pedidos", q, "ouro", q === 1 ? "Pedido de licença" : "Pedidos de licença", q ? "aguardando você" : "nenhum aguardando")}
+${tile("#/clientes/vencendo", venc, "aviso", "Vencem em 7 dias", vencidas ? plural(vencidas, "já vencida", "já vencidas") : "nenhuma vencida")}
+${tile("#/clientes/boletos", bol, "ruim", bol === 1 ? "Cliente com boleto vencido" : "Clientes com boleto vencido", "boletos pendentes")}
+${tile("#/falhas", fal, "ruim", fal === 1 ? "Falha aberta" : "Falhas abertas", avi ? plural(avi, "aviso", "avisos") + " do Vendas" : "do Vendas")}</div>
+<h2>Precisam de atenção</h2>${aten.length ? aten.map(x => cartaoLic(x.l)).join("") : '<p class="nota">Nenhum cliente bloqueado, vencendo, com boleto vencido ou com falha aberta.</p>'}
+<p class="nota">Etapa 1: só consulta. Bloquear, liberar, prorrogar e autorizar pedidos continuam na Central do PC; aqui chegam na próxima etapa.</p></main>${abas("inicio")}`; }
+const FILTROS = { todos: ["Todos", () => true], bloqueados: ["Bloqueados", l => l.bloqueado], vencendo: ["Vencendo", l => !l.bloqueado && situacao(l).peso <= 2],
+  boletos: ["Boleto vencido", l => n(l.boletos_vencidos) > 0], falhas: ["Com falhas", l => n(l.falhas) > 0] };
+function listaClientes() { const termo = est.busca.trim().toLowerCase(), dig = termo.replace(/\D/g, ""), aln = /\d/.test(termo) ? termo.replace(/[^0-9a-z]/g, "") : "";
+  const f = FILTROS[est.filtro] || FILTROS.todos;
+  const L = lics().filter(f[1]).filter(l => { if (!termo) return true; const b = `${l.cliente} ${l.cnpj} ${docL(l.cnpj)} ${sistemaNome(sistemaDe(l))} ${l.contato}`.toLowerCase();
+    return b.includes(termo) || (dig.length >= 3 && b.includes(dig)) || (aln.length >= 3 && b.includes(aln)); });
+  return `<span class="t12">${L.length} de ${lics().length} · toque para abrir</span>` + (L.map(cartaoLic).join("") || '<p class="nota">Nenhum cliente com esse filtro.</p>'); }
+function telaClientes() { return `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><h1>Clientes</h1>
+<div class="campo"><label for="busca" class="sub">Buscar por nome ou CNPJ</label><input id="busca" type="search" placeholder="Ex.: aurora ou 12.abc" value="${esc(est.busca)}" autocomplete="off"></div></header>
+<main><div class="pilulas" role="group" aria-label="Filtro">${Object.keys(FILTROS).map(k => `<button class="pilula" type="button" data-filtro="${k}" aria-pressed="${est.filtro === k}">${FILTROS[k][0]}</button>`).join("")}</div>
+<div id="lista" style="display:flex;flex-direction:column;gap:10px">${listaClientes()}</div></main>${abas("clientes")}`; }
+function telaCliente(ref) { const l = lics().find(x => x.ref === ref);
+  if (!l) return topo("Cliente", null, `<a class="voltar" href="#/clientes">${SETA}Clientes</a>`) + `<main><p class="nota">Este cliente não está mais na lista.</p></main>${abas("clientes")}`;
+  const s = situacao(l), p = pendencias(l), nfe = notasMes(l, "nfe"), nfce = notasMes(l, "nfce"), vendas = sistemaDe(l) === "vendas";
+  const par = (a, b) => `<div class="par"><span>${a}</span><span>${b}</span></div>`;
+  const pcs = n(l.pcs), bol = n(l.boletos_vencidos);
+  const tipos = p ? Object.keys(p.por_tipo).filter(k => n(p.por_tipo[k]) > 0).map(k => `${esc(PEND[k] || k)}: ${n(p.por_tipo[k])}`).join(" · ") : "";
+  const q = (v, t, cor, href) => `<${href ? `a href="${href}"` : "div"} class="cartao" style="padding:12px 10px"><span class="num" style="font-size:22px${cor ? ";color:var(--" + cor + ")" : ""}">${v}</span><span class="t12">${t}</span></${href ? "a" : "div"}>`;
+  return `<header class="topo"><a class="voltar" href="#/clientes">${SETA}Clientes</a><div class="linha-topo"><h1 style="font-size:21px">${esc(l.cliente || "(sem nome)")}</h1><span class="selo c-${s.c}">${esc(s.t)}</span></div>
+<span class="sub">${esc(cnpjF(l.cnpj))} · ${esc(sistemaNome(sistemaDe(l)))}${pcs ? " · " + plural(pcs, "computador", "computadores") : ""}</span></header>
+<main><div class="cartao" style="padding:4px 14px;gap:0">${par("Vencimento", dataBR(l.vencimento))}${l.instalacao_ate ? par("Instalação até", dataHora(l.instalacao_ate)) : ""}
+${par("Último contato", l.ultimo_contato ? `${dataHora(l.ultimo_contato)} (${ha(l.ultimo_contato)})` : "—")}${par("Versão", esc(l.versao || "—"))}
+${par("Boletos", bol ? `<span class="c-ruim">${plural(bol, "vencido", "vencidos")}</span>` : "nenhum vencido")}${l.contato ? par("Contato", esc(l.contato)) : ""}
+${l.mensagem ? par("Mensagem ao cliente", esc(l.mensagem)) : ""}${l.alerta ? par("Alerta", `<span class="c-ruim">${esc(l.alerta)}</span>`) : ""}</div>
+${vendas ? `<div class="grade2">${q(n(l.falhas), "falhas abertas" + (n(l.avisos) ? ` · ${plural(n(l.avisos), "aviso", "avisos")}` : ""), n(l.falhas) ? "ruim" : "", "#/falhas/" + esc(l.ref))}
+${q(p ? (p.produtos ? p.produtos : "✓") : "—", "produtos com pendências", p && p.produtos ? (p.produtos >= 10 ? "ruim" : "aviso") : (p ? "ok" : ""))}
+${q(nfe ? esc(nfe.txt) : "—", "NF-e no mês", nfe && nfe.atrasado ? "aviso" : "")}${q(nfce ? esc(nfce.txt) : "—", "NFC-e no mês", nfce && nfce.atrasado ? "aviso" : "")}</div>
+${tipos ? `<p class="nota">Pendências por tipo: ${tipos}</p>` : ""}${(nfe && nfe.atrasado) || (nfce && nfce.atrasado) ? '<p class="nota c-aviso">O mês das notas é o do cliente: ele não manda o resumo há dias.</p>' : ""}
+<p class="nota">Resumo do Vendas recebido em ${l.resumo_em ? dataHora(l.resumo_em) : "—"}.</p>` : ""}
+<p class="nota">Bloquear, liberar, prorrogar e mensagem: por enquanto na Central do PC (chegam aqui na próxima etapa).</p></main>${abas("clientes")}`; }
+function telaPedidos() { const P = peds();
+  return topo("Pedidos de licença", { txt: P.length ? plural(P.length, "aguardando você", "aguardando você") : "Nenhum pedido aguardando" }) + `<main>${P.map(p => {
+    const ja = n(p.licencas_do_cnpj), lugar = [p.cidade, p.uf].filter(Boolean).join("/");
+    return `<article class="cartao" style="gap:6px"><span class="entre"><span class="nome" style="font-size:16px;font-weight:700">${esc(p.fantasia || p.empresa || "(sem nome)")}</span><span class="t12" style="white-space:nowrap">${ha(p.criado)}</span></span>
+<span class="t13">${esc(cnpjF(p.cnpj))} · ${esc(sistemaNome(p.sistema))}${p.versao ? " " + esc(p.versao) : ""}</span>
+${(d => d ? `<span class="t13">${d}</span>` : "")([lugar, p.fone, p.nome_pc ? "PC " + p.nome_pc : "", p.dias_pedidos ? p.dias_pedidos + " dias pedidos" : ""].filter(Boolean).map(esc).join(" · "))}
+<span style="font-size:13px;font-weight:600" class="c-${ja ? "ok" : "aviso"}">${ja ? "Já é cliente: " + plural(ja, "licença neste CNPJ", "licenças neste CNPJ") : "CNPJ sem licença: cliente novo"}</span>
+<span class="t12">Pedido em ${dataHora(p.criado)}</span></article>`; }).join("")}
+<p class="nota">Para autorizar ou recusar, use a Central do PC. Aqui chega na próxima etapa, com o código do Authenticator.</p></main>${abas("pedidos")}`; }
+function cartaoFalha(x) { const falha = x.nivel === "falha";
+  return `<a class="cartao" href="#/falha/${n(x.id)}"><span class="entre"><span class="nome" style="font-weight:700">${esc(x.titulo || TIPOS[x.tipo] || x.tipo || "Falha")}</span>
+<span class="selo c-${x.resolvido ? "ok" : (falha ? "ruim" : "aviso")}">${x.resolvido ? "Resolvida" : (falha ? "Falha" : "Aviso")}</span></span>
+<span class="t14" style="font-weight:500">${esc(x.cliente || "—")}</span>
+<span class="t12">${dataHora(x.ultima)} · ${esc(TIPOS[x.tipo] || x.tipo || "—")}${x.equipamento ? " · " + esc(x.equipamento) : ""} · ${plural(n(x.vezes) || 1, "vez", "vezes")}</span>
+${x.mensagem ? `<span class="t13 corta2">${esc(x.mensagem)}</span>` : ""}</a>`; }
+function telaFalhas(ref) { const l = ref ? lics().find(x => x.ref === ref) : null, F = est.falhas;
+  const cab = ref ? `<a class="voltar" href="#/cliente/${esc(ref)}">${SETA}${esc(l ? l.cliente : "Cliente")}</a>` : "";
+  return topo("Falhas do Vendas", { txt: ref ? "Só deste cliente · toque numa falha para ver tudo" : "De todos os clientes · toque numa falha para ver tudo" }, cab) +
+`<main><div class="pilulas" role="group" aria-label="Mostrar"><button class="pilula" type="button" data-todas="0" aria-pressed="${!est.todas}">Só abertas</button><button class="pilula" type="button" data-todas="1" aria-pressed="${est.todas}">Todas</button>
+${ref ? '<a class="pilula" style="display:inline-flex;align-items:center;text-decoration:none" href="#/falhas">Ver de todos</a>' : ""}</div>
+${F === null ? '<p class="nota">Lendo as falhas…</p>' : (F.length ? `<span class="t12">${plural(F.length, "falha", "falhas")}${F.length >= 200 ? " (as 200 mais novas)" : ""}</span>` + F.map(cartaoFalha).join("") : '<p class="nota">Nenhuma falha (com esse filtro).</p>')}</main>${abas("falhas")}`; }
+function telaFalha() { const x = est.falha, volta = `<a class="voltar" href="#/falhas${est.falhasDe ? "/" + esc(est.falhasDe) : ""}">${SETA}Falhas</a>`;
+  if (!x) return topo("Falha", { txt: "Lendo o detalhe…" }, volta) + "<main></main>";
+  if (x.vazio) return topo("Falha", null, volta) + '<main><p class="nota">Esta falha não existe mais.</p></main>';
+  const d = x.dados || {}, falha = x.nivel === "falha";
+  const sit = x.resolvido ? `Resolvida${x.resolvido_em ? " em " + dataHora(x.resolvido_em) : ""}${x.resolvido_por ? " por " + x.resolvido_por : ""}` : "Aberta";
+  const campos = [["Título", x.titulo], ["Nível", falha ? "Falha" : "Aviso"], ["Tipo", TIPOS[x.tipo] || x.tipo], ["Rota", x.rota], ["Tela", x.tela], ["Equipamento", x.equipamento],
+    ["IP", x.ip], ["Usuário / perfil", [x.usuario, x.perfil].filter(Boolean).join(" / ")], ["Máquina", x.maquina], ["Versão", x.versao], ["Primeira vez", dataHora(x.criado)],
+    ["Última vez", dataHora(x.ultima)], ["Vezes", n(x.vezes) || 1], ["Recebida", dataHora(x.recebido)], ["Situação", sit]];
+  const aba = est.aba, t = (k, r) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${aba === k}">${r}</button>`;
+  let corpo = "";
+  if (aba === "falha") corpo = `<div class="grade2" style="gap:8px">${campos.map(c => `<div class="mini"><span>${c[0]}</span><span>${esc(c[1] == null || c[1] === "" ? "—" : c[1])}</span></div>`).join("")}</div>
+<h3>Mensagem completa</h3><div class="cartao" style="font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.mensagem || "—")}</div>${x.nota ? `<h3>Nota de quem resolveu</h3><div class="cartao" style="font-size:14px">${esc(x.nota)}</div>` : ""}`;
+  else if (aba === "rastro") { const L = linhaDoTempo(d);
+    corpo = L.length ? '<span class="t12">O que o usuário fez antes da falha, pela hora. A ação que falhou vem marcada em vermelho.</span>' + L.map(r =>
+      `<div class="passo${r.falhou ? " falhou" : ""}"><span class="entre t12"><span>${esc([r.hora, r.origem, r.tela].filter(Boolean).join(" · "))}</span><span style="font-weight:700" class="c-${r.falhou ? "ruim" : "ok"}">${esc([r.resp, r.ms ? r.ms + " ms" : "", r.vezes ? r.vezes + "×" : "", r.falhou ? "falhou" : ""].filter(Boolean).join(" · "))}</span></span>
+<span class="nome" style="font-size:14px">${esc(r.acao || "—")}</span>${r.alvo ? `<span class="t12" style="overflow-wrap:anywhere">${esc(r.alvo)}</span>` : ""}</div>`).join("") : '<p class="nota">Sem rastro nesta falha.</p>'; }
+  else if (aba === "log") { const txt = textoLog(d);
+    corpo = `<div class="entre"><span class="t12">Fim do LOG do servidor do cliente.</span><button class="bt2" type="button" data-copiar="log">Copiar</button></div><pre id="txt-log">${esc(txt || "(sem LOG nesta falha)")}</pre>`; }
+  else { const en = energia(d), ctx = textoContexto(d);
+    corpo = (en ? `<div class="cartao" style="font-size:13px"><span><strong>Rede do servidor:</strong> ${esc(en.rede || "—")}</span>${en.ligado ? `<span><strong>Ligado desde:</strong> ${esc(en.ligado)}</span>` : ""}</div>
+${en.eventos.length ? "<h3>Eventos do Windows</h3>" + en.eventos.map(e => `<div class="passo"><span class="t12">${esc(e.hora)} · [${esc(e.id)}]</span><span style="font-size:13px;overflow-wrap:anywhere">${esc(e.texto)}</span></div>`).join("") : ""}<h3>Outros detalhes</h3>` : "") +
+      `<div class="entre"><span class="t12">Detalhes técnicos enviados pelo Vendas.</span><button class="bt2" type="button" data-copiar="tec">Copiar</button></div><pre id="txt-tec">${esc(ctx)}</pre>`; }
+  return `<header class="topo">${volta}<div class="linha-topo"><h1 style="font-size:20px">${esc(x.titulo || TIPOS[x.tipo] || "Falha")}</h1><span class="selo c-${x.resolvido ? "ok" : (falha ? "ruim" : "aviso")}">${x.resolvido ? "Resolvida" : "Aberta"}</span></div>
+<span class="sub">${esc(x.cliente || "—")} · ${dataHora(x.ultima)} · ${plural(n(x.vezes) || 1, "vez", "vezes")}</span></header>
+<div class="tabs" role="tablist" aria-label="Detalhe da falha">${t("falha", "Falha")}${t("rastro", "O que fez")}${t("log", "LOG")}${t("tec", "Técnico")}</div>
+<main style="padding-bottom:calc(24px + env(safe-area-inset-bottom))">${corpo}</main>`; }
+
+// ------------------------------------------------------------------ desenhar e eventos
+function desenhar() {
+  const app = $("#app"), topoAntes = window.scrollY;
+  if (est.passo !== "dentro") { app.innerHTML = telaEntrar(); const c = $("#en-cod") || $("#en-email"); if (c && !est.ocupado) c.focus(); return; }
+  const r = rota(); let h;
+  if (r.tela === "clientes") h = telaClientes(); else if (r.tela === "cliente") h = telaCliente(r.id); else if (r.tela === "pedidos") h = telaPedidos();
+  else if (r.tela === "falhas") h = telaFalhas(r.id); else if (r.tela === "falha") h = telaFalha(); else h = telaInicio();
+  app.innerHTML = (est.erro ? `<div class="faixa" style="margin:8px 16px 0" role="alert">${esc(est.erro)}</div>` : "") + h;
+  if (desenhar.mesma) window.scrollTo(0, topoAntes); else window.scrollTo(0, 0);
+  desenhar.mesma = false;
+}
+async function aoMudarRota() {
+  if (est.passo !== "dentro") return;
+  const r = rota(); est.erro = "";
+  if (r.tela === "clientes" && FILTROS[r.id]) { est.filtro = r.id; history.replaceState(null, "", "#/clientes"); }
+  if (r.tela === "falhas") { if (est.falhasDe !== r.id) { est.falhasDe = r.id; est.falhas = null; } desenhar();
+    try { await carregarFalhas(); } catch (e) { tratar(e); } desenhar.mesma = true; desenhar(); return; }
+  if (r.tela === "falha") { est.falha = null; est.aba = "falha"; desenhar();
+    try { est.falha = (await rpc("swws_mini_falha", { p_id: n(r.id) })) || { vazio: true }; } catch (e) { est.falha = { vazio: true }; tratar(e); } desenhar(); return; }
+  desenhar();
+}
+function tratar(e) { if (/sem acesso/i.test(String(e && e.message)) || (e && e.status === 401)) { sair("A sessão terminou. Entre de novo."); return; } est.erro = mensagem(e); }
+async function atualizar(silencio) {
+  if (est.passo !== "dentro") return;
+  try { await carregar(); if (rota().tela === "falhas") await carregarFalhas(); est.erro = ""; }
+  catch (e) { if (silencio && !(/sem acesso/i.test(String(e.message)) || e.status === 401)) return; tratar(e); }
+  if (est.passo === "dentro" && !(document.activeElement && document.activeElement.id === "busca")) { desenhar.mesma = true; desenhar(); }
+}
+document.addEventListener("submit", async ev => {
+  ev.preventDefault(); if (est.ocupado) return;
+  const id = ev.target.id; est.erro = ""; est.aviso = ""; let acao;
+  if (id === "f-entrar") { const email = $("#en-email").value.trim(), senha = $("#en-senha").value;
+    if (!email || !senha) { est.erro = "Digite o e-mail e a senha."; return desenhar(); } acao = () => entrar(email, senha); }
+  else if (id === "f-codigo") { const cod = $("#en-cod").value.replace(/\D/g, "");
+    if (cod.length !== 6) { est.erro = "Digite os 6 números do código."; return desenhar(); } acao = () => confirmar(cod); }
+  else return;
+  est.ocupado = true; desenhar();
+  try { await acao(); } catch (e) { est.erro = mensagem(e); }
+  est.ocupado = false; desenhar();
+});
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-acao],[data-filtro],[data-todas],[data-aba],[data-copiar]"); if (!b) return;
+  if (b.dataset.acao === "sair") return sair();
+  if (b.dataset.acao === "atualizar") { b.disabled = true; b.textContent = "Lendo…"; return atualizar(false); }
+  if (b.dataset.filtro) { est.filtro = b.dataset.filtro; desenhar.mesma = true; return desenhar(); }
+  if (b.dataset.todas) { est.todas = b.dataset.todas === "1"; est.falhas = null; desenhar(); try { await carregarFalhas(); } catch (e) { tratar(e); } return desenhar(); }
+  if (b.dataset.aba) { est.aba = b.dataset.aba; return desenhar(); }
+  if (b.dataset.copiar) { const d = (est.falha || {}).dados || {}; const txt = b.dataset.copiar === "log" ? textoLog(d) : [textoEnergia(energia(d)), textoContexto(d)].filter(Boolean).join("\n\n");
+    try { await navigator.clipboard.writeText(txt); b.textContent = "Copiado"; } catch (_) { b.textContent = "Não deu para copiar"; } }
+});
+document.addEventListener("input", ev => { if (ev.target.id === "busca") { est.busca = ev.target.value; const l = $("#lista"); if (l) l.innerHTML = listaClientes(); } });
+window.addEventListener("hashchange", aoMudarRota);
+let ultimoToque = Date.now();
+["pointerdown", "keydown"].forEach(t => document.addEventListener(t, () => { ultimoToque = Date.now(); }, { passive: true }));
+setInterval(() => { if (est.passo === "dentro" && Date.now() - ultimoToque > INATIVO_MIN * 60000) sair("Saiu sozinho depois de " + INATIVO_MIN + " minutos sem uso."); }, 30000);
+setInterval(() => { if (est.passo === "dentro" && document.visibilityState === "visible") atualizar(true); }, ATUALIZA_S * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && est.passo === "dentro" && est.lido && Date.now() - est.lido > 30000) atualizar(true); });
+(async function iniciar() {
+  const s = guarda.ler();
+  if (s && s.access) { est.sessao = s; desenhar();
+    try { await carregar(); est.passo = "dentro"; if (!location.hash) location.hash = "#/inicio"; else return aoMudarRota(); } catch (e) { return sair(/sem acesso/i.test(String(e.message)) || e.status === 401 ? "" : mensagem(e)); } }
+  desenhar();
+})();
+</script>
+</body>
+</html>
