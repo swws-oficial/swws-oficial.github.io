@@ -8,10 +8,12 @@
 <meta name="theme-color" content="#042D35">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://zfupbpazebjzxglthzfl.supabase.co; base-uri 'none'; form-action 'none'">
 <title>S.W.W.S Central</title>
-<!-- S.W.W.S Central · MINI CENTRAL no telefone — etapa 1: SÓ CONSULTA (Central 2.39).
+<!-- S.W.W.S Central · MINI CENTRAL no telefone — consulta (Central 2.39) e ORDENS (Central 2.40).
      Lê da nuvem pelas funções swws_mini_* (supabase_migracao_mini_central.sql). Entra com e-mail, senha e o código
      do Authenticator. Aqui só existe a chave PÚBLICA; a chave secreta e a chave privada ficam no PC da Central.
-     Nada nesta página grava, bloqueia ou libera: as ações (etapa 2) serão ordens assinadas pela Central no PC. -->
+     Esta página NÃO bloqueia nem libera ninguém: ela deixa uma ORDEM na nuvem (swws_mini_ordem), que exige um
+     código novo do Authenticator para cada ordem. Quem confere, assina e faz é a Central do PC; a página só
+     acompanha a resposta. Excluir e desinstalar não existem aqui. -->
 <style>
 :root{--teal:#042D35;--teal2:#0E4A54;--teal3:#165A65;--ouro:#C9A44C;--ouro2:#E2C77E;--ouro-t:#8A6A1F;--fundo:#F3F1EE;--linha:#DDD6D2;
 --tinta:#10242A;--cinza:#55626A;--ok:#1E6B43;--aviso:#8A5A00;--ruim:#9B1C1C}
@@ -77,6 +79,20 @@ pre{margin:0;background:#0B2A30;color:#E6EEF0;border-radius:10px;padding:12px;fo
 .corta2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .entrada{padding:24px 20px;display:flex;flex-direction:column;gap:16px}
 .qr{align-self:center;width:200px;height:200px;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:8px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+.bt-acao{flex:1 1 140px;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);font-size:15px;font-weight:700;text-decoration:none;text-align:center;padding:0 12px}
+.bt-acao.forte{background:var(--teal);color:#fff}
+.bt-acao.perigo{border-color:var(--ruim);color:var(--ruim)}
+.bt.perigo{background:var(--ruim)}
+.campo textarea{border-radius:10px;border:1px solid #A9A29D;background:#fff;color:var(--tinta);padding:10px 12px;font:inherit;font-size:16px;width:100%;min-height:112px;resize:vertical}
+.central{flex-direction:row;align-items:center;gap:10px}
+.central i{flex:none;width:10px;height:10px;border-radius:50%;background:currentColor}
+.central span{color:var(--tinta);font-size:13px;font-weight:600}
+.estado-ordem{align-items:center;text-align:center;gap:8px;padding:22px 16px}
+.estado-ordem strong{font-size:22px}
+.gira{width:26px;height:26px;border-radius:50%;border:3px solid var(--linha);border-top-color:var(--teal);animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation:none}}
 .segredo{font-family:ui-monospace,Consolas,monospace;font-size:14px;font-weight:700;overflow-wrap:anywhere;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;user-select:all}
 </style>
 </head>
@@ -96,6 +112,15 @@ const TIPOS = { erro_interno: "Erro interno", banco: "Banco de dados", tela: "Er
 const SISTEMAS = { vendas: "S.W.W.S Vendas", nfse: "Emissor NFS-e", atende: "S.W.W.S Atende" };
 const PEND = { descricao: "Descrição", codigo_barras: "Código de barras", ncm: "NCM", cest: "CEST", unidade: "Unidade",
   numeros: "Preço/custo/estoque", fiscal: "Fiscal" };
+const ACOES = { bloquear: ["Bloquear", "Bloquear o sistema"], desbloquear: ["Desbloquear", "Desbloquear o sistema"], prorrogar: ["Prorrogar", "Prorrogar a licença"],
+  mensagem: ["Trocar a mensagem", "Trocar a mensagem do bloqueio"], autorizar_pedido: ["Autorizar", "Autorizar o pedido de licença"], recusar_pedido: ["Recusar", "Recusar o pedido de licença"] };
+const PERIGO = { bloquear: 1, recusar_pedido: 1 };
+const ESTADO_ORDEM = { pendente: ["Esperando a Central do PC", "ouro"], executando: ["A Central está fazendo", "ouro"], feita: ["Feita", "ok"], recusada: ["A Central não fez", "aviso"],
+  erro: ["Deu erro", "ruim"], vencida: ["Venceu sem a Central pegar", "aviso"], cancelada: ["Cancelada", "aviso"] };
+const MSG_BLOQUEIO = "Sistema bloqueado por falta de pagamento da mensalidade. Pague o boleto abaixo e entre em contato com a S.W.W.S para liberar.";
+const MOTIVO_RECUSA = "Entre em contato com a S.W.W.S.";
+const DIAS_RENOVAR = 28;                // igual ao 🔁 Renovar da Central
+const ACOMPANHA_S = 2;                  // acompanhando uma ordem: pergunta à nuvem a cada 2 s
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const CTX_PROPRIOS = ["eventos_windows", "rede_do_servidor", "ligado_desde"];
 const $ = (s, r = document) => r.querySelector(s);
@@ -121,6 +146,9 @@ const ha = v => { const d = momento(v); if (!d) return "—"; const m = Math.rou
   const dias = Math.floor(m / 1440); return dias === 1 ? "ontem" : `há ${dias} dias`; };
 const diasAte = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); if (!m) return null;
   const h = new Date(); return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const somaDias = (iso, d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "")); if (!m) return "—";
+  const x = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + d)); return `${p2(x.getUTCDate())}/${p2(x.getUTCMonth() + 1)}/${x.getUTCFullYear()}`; };
 const plural = (q, um, muitos) => `${q} ${q === 1 ? um : muitos}`;
 
 // ------------------------------------------------------------------ regras (as mesmas contas da Central)
@@ -180,13 +208,18 @@ function textoContexto(dados) { const d = dados || {}, ctx = d.contexto;
 
 // ------------------------------------------------------------------ nuvem e sessão
 const est = { passo: "entrar", sessao: null, tmp: null, fator: "", totp: null, erro: "", ocupado: false, painel: null, lido: null,
-  falhas: null, falhasDe: "", todas: false, falha: null, aba: "falha", busca: "", filtro: "todos", aviso: "" };
+  falhas: null, falhasDe: "", todas: false, falha: null, aba: "falha", busca: "", filtro: "todos", aviso: "", ordens: null, ord: null };
 const guarda = {
   ler() { try { return JSON.parse(sessionStorage.getItem("swws_mini") || "null"); } catch (_) { return this.s || null; } },
   gravar(s) { this.s = s; try { s ? sessionStorage.setItem("swws_mini", JSON.stringify(s)) : sessionStorage.removeItem("swws_mini"); } catch (_) { } }
 };
 const TRADUZ = [[/invalid login credentials/i, "E-mail ou senha incorretos."], [/invalid totp code/i, "Código incorreto. Confira o Authenticator."],
   [/rate limit|too many/i, "Muitas tentativas. Espere um minuto e tente de novo."], [/sem acesso/i, "Este usuário não está liberado para a mini Central."],
+  [/codigo vencido/i, "Esse código não vale para esta ordem (já foi usado ou passou de 3 minutos). Espere o Authenticator mostrar um código novo e digite."],
+  [/ordens desligadas/i, "As ordens do telefone estão desligadas na Central do PC."], [/ordem repetida/i, "Já existe uma ordem igual esperando a Central."],
+  [/pedido ja respondido/i, "Este pedido já foi respondido."], [/pedido nao encontrado/i, "Este pedido não existe mais."], [/licenca nao encontrada/i, "Este cliente não está mais na lista."],
+  [/muitas ordens esperando/i, "Há ordens demais esperando a Central. Espere ela responder."], [/dias invalidos/i, "Dias inválidos (de 1 a 400)."],
+  [/mensagem grande demais/i, "O texto passou de 300 letras."], [/sem authenticator/i, "Não achei o Authenticator deste usuário. Saia e entre de novo."],
   [/failed to fetch|networkerror|load failed/i, "Sem conexão com a nuvem. Confira a internet."], [/email not confirmed/i, "O e-mail deste usuário ainda não foi confirmado no Supabase."]];
 const mensagem = e => { const t = String(e && e.message || e || ""); const r = TRADUZ.find(x => x[0].test(t)); return r ? r[1] : (t || "Não deu certo. Tente de novo."); };
 async function chamar(caminho, corpo, token, metodo) {
@@ -197,7 +230,8 @@ async function chamar(caminho, corpo, token, metodo) {
   if (!r.ok) { const e = new Error((j && (j.error_description || j.msg || j.message || j.error)) || "Erro " + r.status); e.status = r.status; throw e; }
   return j;
 }
-function guardarSessao(v) { est.sessao = { access: v.access_token, refresh: v.refresh_token, exp: Date.now() + n(v.expires_in || 3600) * 1000 }; guarda.gravar(est.sessao); }
+function guardarSessao(v) { est.sessao = { access: v.access_token, refresh: v.refresh_token, exp: Date.now() + n(v.expires_in || 3600) * 1000,
+  fator: (est.sessao && est.sessao.fator) || est.fator || "" }; guarda.gravar(est.sessao); }
 async function renovar() {
   if (!est.sessao || !est.sessao.refresh) return false;
   try { guardarSessao(await chamar("/auth/v1/token?grant_type=refresh_token", { refresh_token: est.sessao.refresh })); return true; } catch (_) { return false; }
@@ -211,7 +245,7 @@ async function rpc(nome, corpo, denovo) {
 function sair(aviso) {
   const s = est.sessao; est.sessao = null; guarda.gravar(null);
   if (s) chamar("/auth/v1/logout", {}, s.access).catch(() => { });
-  Object.assign(est, { passo: "entrar", tmp: null, fator: "", totp: null, painel: null, falhas: null, falha: null, erro: "", aviso: aviso || "", ocupado: false });
+  Object.assign(est, { passo: "entrar", tmp: null, fator: "", totp: null, painel: null, falhas: null, falha: null, ordens: null, ord: null, erro: "", aviso: aviso || "", ocupado: false });
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   desenhar();
 }
@@ -232,7 +266,39 @@ async function confirmar(codigo) {
   try { await carregar(); } catch (e) { const t = mensagem(e); sair(t); return; }
   est.passo = "dentro"; if (!location.hash) location.hash = "#/inicio";
 }
-async function carregar() { est.painel = await rpc("swws_mini_painel"); est.lido = new Date(); }
+async function carregar() { est.painel = await rpc("swws_mini_painel"); est.lido = new Date(); carregarOrdens().catch(() => { }); }
+async function carregarOrdens() { est.ordens = (await rpc("swws_mini_ordens")) || []; }
+// ------------------------------------------------------------------ ordens (a página só PEDE; a Central do PC faz)
+async function fatorAtual() {
+  if (est.sessao.fator) return est.sessao.fator;
+  const u = await chamar("/auth/v1/user", undefined, est.sessao.access, "GET");
+  const f = ((u && u.factors) || []).find(x => x.factor_type === "totp" && x.status === "verified");
+  if (!f) throw new Error("sem authenticator");
+  est.sessao.fator = f.id; guarda.gravar(est.sessao); return f.id;
+}
+async function enviarOrdem(o, codigo) {      // um código NOVO do Authenticator para cada ordem
+  if (est.sessao.exp - Date.now() < 60000) await renovar();
+  const fator = await fatorAtual();
+  const d = await chamar(`/auth/v1/factors/${fator}/challenge`, {}, est.sessao.access);
+  guardarSessao(await chamar(`/auth/v1/factors/${fator}/verify`, { challenge_id: d.id, code: codigo }, est.sessao.access));
+  const r = await rpc("swws_mini_ordem", { p_acao: o.acao, p_ref: o.ref || null, p_pedido: o.pedido || null, p_params: o.params || {} });
+  return r && r.id;
+}
+function central() {                         // a Central do PC está ligada? (pela hora do banco, na última leitura)
+  const c = est.painel && est.painel.central;
+  if (!c || !c.visto) return { viva: false, ordens: false, cor: "aviso", txt: "A Central do PC ainda não ligou as ordens do telefone." };
+  const seg = Math.round((new Date(est.painel.agora) - new Date(c.visto)) / 1000), viva = seg < (c.ordens ? 45 : 150);
+  if (!viva) return { viva, ordens: !!c.ordens, cor: "ruim", txt: `Central do PC desligada (última vez em ${dataHora(c.visto)}).` };
+  return c.ordens ? { viva, ordens: true, cor: "ok", txt: "Central do PC ligada · ordens ligadas" }
+    : { viva, ordens: false, cor: "aviso", txt: "Central do PC ligada · ordens DESLIGADAS nela" };
+}
+const ordemFinal = o => !!o && !["pendente", "executando"].includes(o.status);
+const ordemDe = id => (est.ordens || []).find(x => String(x.id) === String(id));
+function alvoOrdem(acao, id) {               // {l} licença ou {p} pedido que a ação aponta (ou null)
+  if (!ACOES[acao]) return null;
+  if (acao.endsWith("_pedido")) { const p = peds().find(x => String(x.id) === String(id)); return p ? { p } : null; }
+  const l = lics().find(x => x.ref === id); return l ? { l } : null;
+}
 async function carregarFalhas() { est.falhas = await rpc("swws_mini_falhas", { p_ref: est.falhasDe || null, p_todas: est.todas }); }
 
 // ------------------------------------------------------------------ telas
@@ -241,7 +307,7 @@ const ICO = { inicio: '<path d="M3 11l9-7 9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 
   pedidos: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>', falhas: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v5M12 17.5v.5"/>' };
 const svg = (k, t) => `<svg aria-hidden="true" width="${t || 22}" height="${t || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
 const SETA = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-const rota = () => { const p = (location.hash || "#/inicio").slice(2).split("/"); return { tela: p[0] || "inicio", id: decodeURIComponent(p[1] || "") }; };
+const rota = () => { const p = (location.hash || "#/inicio").slice(2).split("/"); return { tela: p[0] || "inicio", id: decodeURIComponent(p[1] || ""), id2: decodeURIComponent(p[2] || "") }; };
 const lics = () => (est.painel && est.painel.licencas) || [];
 const peds = () => (est.painel && est.painel.pedidos) || [];
 const totalFalhas = () => lics().reduce((s, l) => s + n(l.falhas), 0);
@@ -257,14 +323,14 @@ function cartaoLic(l) { const s = situacao(l), extra = [];
 <span class="t12">Vence em ${dataBR(l.vencimento)}${extra.length ? " · " + esc(extra.join(" · ")) : ""}</span></a>`; }
 
 function telaEntrar() {
-  const cab = `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><h1>Mini Central</h1><span class="sub">Consulta pelo telefone</span></header>`;
+  const cab = `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><h1>Mini Central</h1><span class="sub">Consulta e ordens pelo telefone</span></header>`;
   const erro = est.erro ? `<p class="erro" role="alert">${esc(est.erro)}</p>` : "", aviso = est.aviso ? `<div class="faixa">${esc(est.aviso)}</div>` : "";
   const oc = est.ocupado ? " disabled" : "";
   if (est.passo === "entrar") return cab + `<form class="entrada" id="f-entrar" autocomplete="on">${aviso}
 <div class="campo"><label for="en-email">E-mail</label><input id="en-email" name="username" type="email" autocomplete="username" inputmode="email" required></div>
 <div class="campo"><label for="en-senha">Senha</label><input id="en-senha" name="password" type="password" autocomplete="current-password" required></div>
 ${erro}<button class="bt" type="submit"${oc}>${est.ocupado ? "Entrando…" : "Entrar"}</button>
-<p class="nota">Depois da senha a página pede o código do Authenticator. Esta página só consulta: nada aqui bloqueia, libera ou apaga.</p></form>`;
+<p class="nota">Depois da senha a página pede o código do Authenticator. O que você pedir aqui vai para a Central do PC, que confere e faz. Excluir e desinstalar: só na Central.</p></form>`;
   const campo = `<div class="campo"><label for="en-cod">Código do Authenticator (6 números)</label><input id="en-cod" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" required></div>
 ${erro}<button class="bt" type="submit"${oc}>${est.ocupado ? "Conferindo…" : "Confirmar"}</button><button class="bt2" type="button" data-acao="sair">Voltar</button>`;
   if (est.passo === "codigo") return cab + `<form class="entrada" id="f-codigo">${campo}</form>`;
@@ -280,12 +346,14 @@ function telaInicio() { const L = lics(); const venc = L.filter(l => !l.bloquead
   const tile = (h, v, cor, t, s) => `<a class="cartao" href="${h}"><span class="num${v && cor ? " c-" + cor : ""}">${v}</span><span class="t14">${t}</span><span class="t12">${s}</span></a>`;
   return `<header class="topo"><span class="marca">S.W.W.S CENTRAL</span><div class="linha-topo"><h1>Início</h1><span style="display:flex;gap:8px"><button class="bt-topo" data-acao="atualizar">Atualizar</button><button class="bt-topo" data-acao="sair">Sair</button></span></div>
 <span class="sub">Dados da nuvem · lido às ${est.lido ? hora(est.lido) : "—"} · ${plural(L.length, "licença", "licenças")}</span></header>
-<main><div class="grade2">${tile("#/pedidos", q, "ouro", q === 1 ? "Pedido de licença" : "Pedidos de licença", q ? "aguardando você" : "nenhum aguardando")}
+<main>${(c => { const O = est.ordens || [], esp = O.filter(o => !ordemFinal(o)).length;
+  return `<a class="cartao central c-${c.cor}" href="#/ordens"><i></i><span>${esc(c.txt)}<br><span class="t12" style="font-weight:400">${O.length ? plural(O.length, "ordem", "ordens") + " em 48 h" + (esp ? " · " + esp + " esperando" : "") : "Nenhuma ordem em 48 h"} · toque para ver</span></span></a>`; })(central())}
+<div class="grade2">${tile("#/pedidos", q, "ouro", q === 1 ? "Pedido de licença" : "Pedidos de licença", q ? "aguardando você" : "nenhum aguardando")}
 ${tile("#/clientes/vencendo", venc, "aviso", "Vencem em 7 dias", vencidas ? plural(vencidas, "já vencida", "já vencidas") : "nenhuma vencida")}
 ${tile("#/clientes/boletos", bol, "ruim", bol === 1 ? "Cliente com boleto vencido" : "Clientes com boleto vencido", "boletos pendentes")}
 ${tile("#/falhas", fal, "ruim", fal === 1 ? "Falha aberta" : "Falhas abertas", avi ? plural(avi, "aviso", "avisos") + " do Vendas" : "do Vendas")}</div>
 <h2>Precisam de atenção</h2>${aten.length ? aten.map(x => cartaoLic(x.l)).join("") : '<p class="nota">Nenhum cliente bloqueado, vencendo, com boleto vencido ou com falha aberta.</p>'}
-<p class="nota">Etapa 1: só consulta. Bloquear, liberar, prorrogar e autorizar pedidos continuam na Central do PC; aqui chegam na próxima etapa.</p></main>${abas("inicio")}`; }
+<p class="nota">Bloquear, liberar, prorrogar e autorizar: abra o cliente ou o pedido. A Central do PC precisa estar aberta para fazer. Excluir e desinstalar: só na Central.</p></main>${abas("inicio")}`; }
 const FILTROS = { todos: ["Todos", () => true], bloqueados: ["Bloqueados", l => l.bloqueado], vencendo: ["Vencendo", l => !l.bloqueado && situacao(l).peso <= 2],
   boletos: ["Boleto vencido", l => n(l.boletos_vencidos) > 0], falhas: ["Com falhas", l => n(l.falhas) > 0] };
 function listaClientes() { const termo = est.busca.trim().toLowerCase(), dig = termo.replace(/\D/g, ""), aln = /\d/.test(termo) ? termo.replace(/[^0-9a-z]/g, "") : "";
@@ -315,16 +383,81 @@ ${q(p ? (p.produtos ? p.produtos : "✓") : "—", "produtos com pendências", p
 ${q(nfe ? esc(nfe.txt) : "—", "NF-e no mês", nfe && nfe.atrasado ? "aviso" : "")}${q(nfce ? esc(nfce.txt) : "—", "NFC-e no mês", nfce && nfce.atrasado ? "aviso" : "")}</div>
 ${tipos ? `<p class="nota">Pendências por tipo: ${tipos}</p>` : ""}${(nfe && nfe.atrasado) || (nfce && nfce.atrasado) ? '<p class="nota c-aviso">O mês das notas é o do cliente: ele não manda o resumo há dias.</p>' : ""}
 <p class="nota">Resumo do Vendas recebido em ${l.resumo_em ? dataHora(l.resumo_em) : "—"}.</p>` : ""}
-<p class="nota">Bloquear, liberar, prorrogar e mensagem: por enquanto na Central do PC (chegam aqui na próxima etapa).</p></main>${abas("clientes")}`; }
-function telaPedidos() { const P = peds();
+${blocoAcoes(l)}</main>${abas("clientes")}`; }
+function blocoAcoes(l) { const c = central(), b = (acao, cls) => `<a class="bt-acao${cls ? " " + cls : ""}" href="#/acao/${acao}/${esc(l.ref)}">${ACOES[acao][0]}</a>`;
+  if (!c.ordens) return `<h2>Ações</h2><p class="nota">${esc(c.txt)} Para pedir daqui, ligue na Central do PC: 📱 Mini Central › ⏻ Ligar / desligar as ordens.</p>`;
+  const esp = (est.ordens || []).find(o => o.ref === l.ref && !ordemFinal(o));
+  return `<h2>Ações</h2>${esp ? `<a class="cartao central c-ouro" href="#/ordem/${n(esp.id)}"><i></i><span>${esc(ACOES[esp.acao] ? ACOES[esp.acao][0] : esp.acao)}: ${esc(ESTADO_ORDEM[esp.status][0].toLowerCase())} · toque para acompanhar</span></a>` : ""}
+<div class="acoes">${l.bloqueado ? b("desbloquear", "forte") + b("mensagem") : b("bloquear", "perigo")}${l.instalacao_ate ? "" : b("prorrogar")}</div>
+<p class="nota${c.viva ? "" : " c-ruim"}">${c.viva ? "Cada ação pede o código do Authenticator e vai para a Central do PC, que confere, assina e faz." : esc(c.txt) + " A ordem espera por ela até 10 minutos; depois vence e nada é feito."}</p>`; }
+function telaPedidos() { const P = peds(), cen = central();
   return topo("Pedidos de licença", { txt: P.length ? plural(P.length, "aguardando você", "aguardando você") : "Nenhum pedido aguardando" }) + `<main>${P.map(p => {
     const ja = n(p.licencas_do_cnpj), lugar = [p.cidade, p.uf].filter(Boolean).join("/");
     return `<article class="cartao" style="gap:6px"><span class="entre"><span class="nome" style="font-size:16px;font-weight:700">${esc(p.fantasia || p.empresa || "(sem nome)")}</span><span class="t12" style="white-space:nowrap">${ha(p.criado)}</span></span>
 <span class="t13">${esc(cnpjF(p.cnpj))} · ${esc(sistemaNome(p.sistema))}${p.versao ? " " + esc(p.versao) : ""}</span>
-${(d => d ? `<span class="t13">${d}</span>` : "")([lugar, p.fone, p.nome_pc ? "PC " + p.nome_pc : "", p.dias_pedidos ? p.dias_pedidos + " dias pedidos" : ""].filter(Boolean).map(esc).join(" · "))}
+${(d => d ? `<span class="t13">${d}</span>` : "")([lugar, p.fone, p.nome_pc ? "PC " + p.nome_pc : "", p.dias_pedidos ? plural(n(p.dias_pedidos), "dia pedido", "dias pedidos") : ""].filter(Boolean).map(esc).join(" · "))}
 <span style="font-size:13px;font-weight:600" class="c-${ja ? "ok" : "aviso"}">${ja ? "Já é cliente: " + plural(ja, "licença neste CNPJ", "licenças neste CNPJ") : "CNPJ sem licença: cliente novo"}</span>
-<span class="t12">Pedido em ${dataHora(p.criado)}</span></article>`; }).join("")}
-<p class="nota">Para autorizar ou recusar, use a Central do PC. Aqui chega na próxima etapa, com o código do Authenticator.</p></main>${abas("pedidos")}`; }
+${p.instalacao ? '<span style="font-size:13px;font-weight:600" class="c-ouro">Pedido de licença de INSTALAÇÃO (vale 24 horas)</span>' : ""}
+<span class="t12">Pedido em ${dataHora(p.criado)}</span>
+${(esp => esp ? `<a class="cartao central c-ouro" href="#/ordem/${n(esp.id)}"><i></i><span>${esc(ACOES[esp.acao][0])}: ${esc(ESTADO_ORDEM[esp.status][0].toLowerCase())} · toque para acompanhar</span></a>`
+  : (cen.ordens ? `<div class="acoes" style="margin-top:6px"><a class="bt-acao forte" href="#/acao/autorizar_pedido/${esc(p.id)}">Autorizar</a><a class="bt-acao perigo" href="#/acao/recusar_pedido/${esc(p.id)}">Recusar</a></div>` : ""))(
+  (est.ordens || []).find(o => !ordemFinal(o) && String(o.pedido || "") === String(p.id)))}</article>`; }).join("")}
+<p class="nota${cen.ordens && !cen.viva ? " c-ruim" : ""}">${cen.ordens ? (cen.viva ? "Autorizar e recusar pedem o código do Authenticator e vão para a Central do PC, que confere, assina e faz."
+  : esc(cen.txt) + " A ordem espera por ela até 10 minutos; depois vence e nada é feito.") : esc(cen.txt) + " Para autorizar ou recusar daqui, ligue as ordens na Central do PC (📱 Mini Central)."}</p></main>${abas("pedidos")}`; }
+// ------------------------------------------------------------------ telas das ordens
+function telaAcao(acao, id) { const a = alvoOrdem(acao, id), ped = acao.endsWith("_pedido"), volta = `<a class="voltar" href="${ped ? "#/pedidos" : "#/cliente/" + esc(id)}">${SETA}${ped ? "Pedidos" : "Cliente"}</a>`;
+  if (!a) return topo(ACOES[acao] ? ACOES[acao][0] : "Ação", null, volta) + `<main><p class="nota">${ped ? "Este pedido não está mais aguardando." : "Este cliente não está mais na lista."}</p></main>${abas(ped ? "pedidos" : "clientes")}`;
+  const o = est.ord && est.ord.acao === acao && est.ord.id === id ? est.ord : (est.ord = { acao, id, msg: null, dias: null, cod: "" });
+  const cen = central(), l = a.l, p = a.p, nome = l ? (l.cliente || "(sem nome)") : (p.fantasia || p.empresa || "(sem nome)");
+  const par = (x, y) => `<div class="par"><span>${x}</span><span>${y}</span></div>`;
+  let resumo = "", campos = "", aviso = "";
+  if (l) { const s = situacao(l); resumo = par("Cliente", esc(nome)) + par("CNPJ", esc(cnpjF(l.cnpj))) + par("Sistema", esc(sistemaNome(sistemaDe(l)))) + par("Situação", `<span class="c-${s.c}">${esc(s.t)}</span>`) + par("Vencimento", dataBR(l.vencimento)); }
+  else { const ja = n(p.licencas_do_cnpj); resumo = par("Empresa", esc(nome)) + par("CNPJ", esc(cnpjF(p.cnpj))) + par("Sistema", esc(sistemaNome(p.sistema)) + (p.versao ? " " + esc(p.versao) : ""))
+      + (p.nome_pc ? par("Computador", esc(p.nome_pc)) : "") + par("Licenças neste CNPJ", ja ? `<span class="c-aviso">${ja} (já é cliente)</span>` : "nenhuma (cliente novo)") + par("Pedido", dataHora(p.criado)); }
+  if (acao === "bloquear") { if (o.msg == null) o.msg = l.mensagem || MSG_BLOQUEIO;
+    campos = `<div class="campo"><label for="or-msg">Mensagem que aparece para o cliente</label><textarea id="or-msg" maxlength="300">${esc(o.msg)}</textarea></div>`;
+    aviso = "Ninguém conseguirá entrar no sistema deste cliente (nem o Suport) até desbloquear. O sistema bloqueia na próxima consulta: ao abrir, ao trocar de usuário ou a cada 2 horas."; }
+  else if (acao === "desbloquear") aviso = "O sistema volta a abrir. No cliente: “Verificar novamente” na tela de bloqueio, ou abrir o sistema de novo.";
+  else if (acao === "mensagem") { if (o.msg == null) o.msg = l.mensagem || "";
+    campos = `<div class="campo"><label for="or-msg">Mensagem nova (aparece na tela de bloqueio)</label><textarea id="or-msg" maxlength="300">${esc(o.msg)}</textarea></div>`; }
+  else if (acao === "prorrogar") { if (o.dias == null) o.dias = String(DIAS_RENOVAR);
+    const emDia = l.vencimento && diasAte(l.vencimento) >= 0 && !l.provisoria, base = emDia ? String(l.vencimento).slice(0, 10) : hojeISO(), d = parseInt(o.dias, 10);
+    campos = `<div class="campo"><label for="or-dias">Dias de licença (a partir de ${somaDias(base, 0)})</label><input id="or-dias" type="text" inputmode="numeric" maxlength="3" value="${esc(o.dias)}" data-base="${esc(base)}"></div>
+<div class="pilulas" role="group" aria-label="Dias">${[7, 15, 28, 30].map(x => `<button class="pilula" type="button" data-dias="${x}" aria-pressed="${d === x}">${x}</button>`).join("")}</div>
+<p class="t14" id="or-prev">${d >= 1 && d <= 400 ? "Nova validade: " + somaDias(base, d) : "Dias de 1 a 400"}</p>`;
+    aviso = (l.bloqueado ? "Atenção: prorrogar também DESBLOQUEIA o sistema (igual ao Renovar da Central). " : "") + "No cliente basta fechar e abrir o sistema, ou esperar até 2 horas."; }
+  else if (acao === "autorizar_pedido") { if (p.instalacao) aviso = "Licença de INSTALAÇÃO: vale 24 horas e só neste computador. O sistema abre para ser configurado e pede a licença definitiva.";
+    else { if (o.dias == null) o.dias = "";
+      campos = `<div class="campo"><label for="or-dias">Validade em dias (vazio = o padrão da Central: ${n(p.dias_pedidos) || 30} dias, ou o prazo que o cliente já tem)</label><input id="or-dias" type="text" inputmode="numeric" maxlength="3" value="${esc(o.dias)}" placeholder="${n(p.dias_pedidos) || 30}"></div>`;
+      aviso = "A licença fica presa a este computador e ao CNPJ. Se o caso precisar de decisão (mesmo sistema em outro computador, por exemplo), a Central não faz e avisa para fazer no PC."; } }
+  else { if (o.msg == null) o.msg = MOTIVO_RECUSA;
+    campos = `<div class="campo"><label for="or-msg">Motivo (aparece no sistema do cliente)</label><textarea id="or-msg" maxlength="300">${esc(o.msg)}</textarea></div>`; }
+  return topo(ACOES[acao][1], { txt: esc(nome) }, volta) + `<form class="entrada" id="f-ordem" novalidate style="padding:14px 20px calc(100px + env(safe-area-inset-bottom))"><div class="cartao" style="padding:4px 14px;gap:0">${resumo}</div>
+${campos}${aviso ? `<p class="nota" style="font-size:13px;color:var(--tinta)">${esc(aviso)}</p>` : ""}
+${cen.viva ? "" : `<div class="faixa">${esc(cen.txt)} Dá para mandar: a ordem espera até 10 minutos; se a Central não abrir, vence e nada é feito.</div>`}
+<div class="campo"><label for="or-cod">Código do Authenticator (6 números, um novo para cada ordem)</label><input id="or-cod" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" value="${esc(o.cod)}" required></div>
+${est.erro ? `<p class="erro" role="alert">${esc(est.erro)}</p>` : ""}<button class="bt${PERIGO[acao] ? " perigo" : ""}" type="submit"${est.ocupado ? " disabled" : ""}>${est.ocupado ? "Enviando…" : ACOES[acao][0] + ": enviar para a Central"}</button>
+<p class="nota">A Central do PC confere a ordem, assina e faz. Você acompanha a resposta na próxima tela.</p></form>${abas(ped ? "pedidos" : "clientes")}`; }
+function detalheOrdem(o) { const p = o.params || {}; return o.acao === "prorrogar" && p.dias ? ` (+${n(p.dias)} dias)` : (o.acao === "autorizar_pedido" && p.dias ? ` (${n(p.dias)} dias)` : ""); }
+function telaOrdem(id) { const o = ordemDe(id), volta = `<a class="voltar" href="#/ordens">${SETA}Ordens</a>`;
+  if (!o) return topo("Ordem", null, volta) + `<main>${est.ordens ? '<p class="nota">Esta ordem não está na lista das últimas 48 horas.</p>' : '<div class="cartao estado-ordem"><div class="gira"></div><span class="t13">Lendo…</span></div>'}</main>${abas("")}`;
+  const e = ESTADO_ORDEM[o.status] || [o.status, "aviso"], fim = ordemFinal(o), cen = central(), par = (x, y) => `<div class="par"><span>${x}</span><span>${y}</span></div>`;
+  const destino = o.ref ? `<a class="bt-acao forte" href="#/cliente/${esc(o.ref)}">Ver o cliente</a>` : `<a class="bt-acao forte" href="#/pedidos">Ver os pedidos</a>`;
+  return topo((ACOES[o.acao] ? ACOES[o.acao][0] : o.acao) + detalheOrdem(o), { txt: esc(o.alvo || "—") }, volta) + `<main>
+<div class="cartao estado-ordem" role="status">${fim ? "" : '<div class="gira"></div>'}<strong class="c-${e[1]}">${esc(e[0])}</strong>
+${fim ? `<span style="font-size:14px;overflow-wrap:anywhere">${esc(o.resultado || "")}</span>` : `<span class="t13">${o.status === "pendente" ? (cen.viva ? "A Central confere a cada 10 segundos." : esc(cen.txt) + " A ordem espera por ela.") : "Conferindo, assinando e publicando."}</span>
+<span class="t12">Vence às ${hora(momento(o.expira) || new Date())} se a Central não pegar.</span>`}</div>
+<div class="cartao" style="padding:4px 14px;gap:0">${par("Pedida por", esc(o.usuario || "—"))}${par("Pedida em", dataHora(o.criado, true))}${o.feito_em ? par("Respondida em", dataHora(o.feito_em, true)) : ""}
+${o.params && o.params.mensagem ? par("Mensagem", esc(o.params.mensagem)) : ""}${o.params && o.params.motivo ? par("Motivo", esc(o.params.motivo)) : ""}</div>
+<div class="acoes">${fim ? destino : (o.status === "pendente" ? `<button class="bt-acao perigo" type="button" data-cancelar="${n(o.id)}">Cancelar a ordem</button>` : "")}</div>
+${fim && o.status !== "feita" ? '<p class="nota">Nada mudou para o cliente por esta ordem, a não ser que a resposta acima diga o contrário.</p>' : ""}</main>${abas("")}`; }
+function telaOrdens() { const O = est.ordens, cen = central();
+  return topo("Ordens", { txt: "O que foi pedido pelo telefone nas últimas 48 horas" }, `<a class="voltar" href="#/inicio">${SETA}Início</a>`) + `<main>
+<div class="cartao central c-${cen.cor}"><i></i><span>${esc(cen.txt)}</span></div>
+${!O ? '<p class="nota">Lendo…</p>' : (O.map(o => { const e = ESTADO_ORDEM[o.status] || [o.status, "aviso"];
+  return `<a class="cartao" href="#/ordem/${n(o.id)}"><span class="entre"><span class="nome" style="font-weight:700">${esc((ACOES[o.acao] ? ACOES[o.acao][0] : o.acao) + detalheOrdem(o))}</span><span class="selo c-${e[1]}">${esc(e[0])}</span></span>
+<span class="t13">${esc(o.alvo || "—")}</span>${o.resultado ? `<span class="t13 corta2">${esc(o.resultado)}</span>` : ""}<span class="t12">${dataHora(o.criado)} · ${esc(o.usuario || "—")}</span></a>`; }).join("") || '<p class="nota">Nenhuma ordem nas últimas 48 horas.</p>')}
+<p class="nota">O histórico completo fica na Central do PC: 📱 Mini Central › 📜 Ordens recebidas.</p></main>${abas("")}`; }
 function cartaoFalha(x) { const falha = x.nivel === "falha";
   return `<a class="cartao" href="#/falha/${n(x.id)}"><span class="entre"><span class="nome" style="font-weight:700">${esc(x.titulo || TIPOS[x.tipo] || x.tipo || "Falha")}</span>
 <span class="selo c-${x.resolvido ? "ok" : (falha ? "ruim" : "aviso")}">${x.resolvido ? "Resolvida" : (falha ? "Falha" : "Aviso")}</span></span>
@@ -370,8 +503,9 @@ function desenhar() {
   if (est.passo !== "dentro") { app.innerHTML = telaEntrar(); const c = $("#en-cod") || $("#en-email"); if (c && !est.ocupado) c.focus(); return; }
   const r = rota(); let h;
   if (r.tela === "clientes") h = telaClientes(); else if (r.tela === "cliente") h = telaCliente(r.id); else if (r.tela === "pedidos") h = telaPedidos();
-  else if (r.tela === "falhas") h = telaFalhas(r.id); else if (r.tela === "falha") h = telaFalha(); else h = telaInicio();
-  app.innerHTML = (est.erro ? `<div class="faixa" style="margin:8px 16px 0" role="alert">${esc(est.erro)}</div>` : "") + h;
+  else if (r.tela === "falhas") h = telaFalhas(r.id); else if (r.tela === "falha") h = telaFalha();
+  else if (r.tela === "acao") h = telaAcao(r.id, r.id2); else if (r.tela === "ordem") h = telaOrdem(r.id); else if (r.tela === "ordens") h = telaOrdens(); else h = telaInicio();
+  app.innerHTML = (est.erro && r.tela !== "acao" ? `<div class="faixa" style="margin:8px 16px 0" role="alert">${esc(est.erro)}</div>` : "") + h;
   if (desenhar.mesma) window.scrollTo(0, topoAntes); else window.scrollTo(0, 0);
   desenhar.mesma = false;
 }
@@ -383,14 +517,28 @@ async function aoMudarRota() {
     try { await carregarFalhas(); } catch (e) { tratar(e); } desenhar.mesma = true; desenhar(); return; }
   if (r.tela === "falha") { est.falha = null; est.aba = "falha"; desenhar();
     try { est.falha = (await rpc("swws_mini_falha", { p_id: n(r.id) })) || { vazio: true }; } catch (e) { est.falha = { vazio: true }; tratar(e); } desenhar(); return; }
+  if (r.tela !== "acao") est.ord = null;
   desenhar();
+  if (r.tela === "ordem" || r.tela === "ordens") { try { await carregarOrdens(); } catch (e) { tratar(e); } desenhar.mesma = true; desenhar(); }
+  if (r.tela === "acao") { try { est.painel = await rpc("swws_mini_painel"); est.lido = new Date(); } catch (_) { return; }   // a Central está ligada AGORA?
+    if (rota().tela === "acao" && !est.ocupado && !["or-msg", "or-dias", "or-cod"].includes((document.activeElement || {}).id)) { desenhar.mesma = true; desenhar(); } }
+}
+async function acompanhar() {                // com uma ordem aberta e sem resposta: pergunta à nuvem
+  const r = rota(); if (est.passo !== "dentro" || r.tela !== "ordem" || document.visibilityState !== "visible" || acompanhar.indo) return;
+  const antes = ordemDe(r.id); if (ordemFinal(antes)) return;
+  acompanhar.indo = true;
+  try { await carregarOrdens(); const o = ordemDe(r.id);
+    if (ordemFinal(o)) { try { est.painel = await rpc("swws_mini_painel"); est.lido = new Date(); } catch (_) { } }
+    if (rota().tela === "ordem" && (!antes || !o || antes.status !== o.status)) { desenhar.mesma = true; desenhar(); } }
+  catch (e) { if (/sem acesso/i.test(String(e.message)) || e.status === 401) tratar(e); }
+  acompanhar.indo = false;
 }
 function tratar(e) { if (/sem acesso/i.test(String(e && e.message)) || (e && e.status === 401)) { sair("A sessão terminou. Entre de novo."); return; } est.erro = mensagem(e); }
 async function atualizar(silencio) {
   if (est.passo !== "dentro") return;
   try { await carregar(); if (rota().tela === "falhas") await carregarFalhas(); est.erro = ""; }
   catch (e) { if (silencio && !(/sem acesso/i.test(String(e.message)) || e.status === 401)) return; tratar(e); }
-  if (est.passo === "dentro" && !(document.activeElement && document.activeElement.id === "busca")) { desenhar.mesma = true; desenhar(); }
+  if (est.passo === "dentro" && rota().tela !== "acao" && !(document.activeElement && document.activeElement.id === "busca")) { desenhar.mesma = true; desenhar(); }
 }
 document.addEventListener("submit", async ev => {
   ev.preventDefault(); if (est.ocupado) return;
@@ -399,13 +547,27 @@ document.addEventListener("submit", async ev => {
     if (!email || !senha) { est.erro = "Digite o e-mail e a senha."; return desenhar(); } acao = () => entrar(email, senha); }
   else if (id === "f-codigo") { const cod = $("#en-cod").value.replace(/\D/g, "");
     if (cod.length !== 6) { est.erro = "Digite os 6 números do código."; return desenhar(); } acao = () => confirmar(cod); }
+  else if (id === "f-ordem") { const r = rota(), o = est.ord, a = alvoOrdem(r.id, r.id2); if (!o || !a) return;
+    const cod = String(o.cod || "").replace(/\D/g, ""), params = {}, msg = String(o.msg || "").trim(), dias = String(o.dias || "").trim();
+    if (o.acao === "mensagem" && !msg) { est.erro = "Digite a mensagem."; return desenhar(); }
+    if (["bloquear", "mensagem"].includes(o.acao)) params.mensagem = msg;
+    if (o.acao === "recusar_pedido") params.motivo = msg;
+    if (o.acao === "prorrogar" || (o.acao === "autorizar_pedido" && dias && !a.p.instalacao)) { const d = parseInt(dias, 10);
+      if (!/^\d+$/.test(dias) || d < 1 || d > 400) { est.erro = "Dias inválidos (de 1 a 400)."; return desenhar(); } params.dias = d; }
+    if (cod.length !== 6) { est.erro = "Digite os 6 números do código do Authenticator."; return desenhar(); }
+    acao = async () => { const oid = await enviarOrdem({ acao: o.acao, ref: a.l ? a.l.ref : null, pedido: a.p ? a.p.id : null, params }, cod);
+      est.ord = null; est.ordens = null; location.hash = "#/ordem/" + oid; }; }
   else return;
   est.ocupado = true; desenhar();
-  try { await acao(); } catch (e) { est.erro = mensagem(e); }
-  est.ocupado = false; desenhar();
+  try { await acao(); } catch (e) { if (id === "f-ordem" && est.ord) est.ord.cod = "";
+    if (id === "f-ordem" && (/sem acesso/i.test(String(e.message)) || e.status === 401)) { est.ocupado = false; return tratar(e); } est.erro = mensagem(e); }
+  est.ocupado = false; desenhar.mesma = id === "f-ordem"; desenhar();
 });
 document.addEventListener("click", async ev => {
-  const b = ev.target.closest("[data-acao],[data-filtro],[data-todas],[data-aba],[data-copiar]"); if (!b) return;
+  const b = ev.target.closest("[data-acao],[data-filtro],[data-todas],[data-aba],[data-copiar],[data-dias],[data-cancelar]"); if (!b) return;
+  if (b.dataset.dias && est.ord) { est.ord.dias = b.dataset.dias; desenhar.mesma = true; return desenhar(); }
+  if (b.dataset.cancelar) { b.disabled = true; b.textContent = "Cancelando…";
+    try { await rpc("swws_mini_ordem_cancelar", { p_id: n(b.dataset.cancelar) }); await carregarOrdens(); } catch (e) { tratar(e); } desenhar.mesma = true; return desenhar(); }
   if (b.dataset.acao === "sair") return sair();
   if (b.dataset.acao === "atualizar") { b.disabled = true; b.textContent = "Lendo…"; return atualizar(false); }
   if (b.dataset.filtro) { est.filtro = b.dataset.filtro; desenhar.mesma = true; return desenhar(); }
@@ -414,12 +576,21 @@ document.addEventListener("click", async ev => {
   if (b.dataset.copiar) { const d = (est.falha || {}).dados || {}; const txt = b.dataset.copiar === "log" ? textoLog(d) : [textoEnergia(energia(d)), textoContexto(d)].filter(Boolean).join("\n\n");
     try { await navigator.clipboard.writeText(txt); b.textContent = "Copiado"; } catch (_) { b.textContent = "Não deu para copiar"; } }
 });
-document.addEventListener("input", ev => { if (ev.target.id === "busca") { est.busca = ev.target.value; const l = $("#lista"); if (l) l.innerHTML = listaClientes(); } });
+document.addEventListener("input", ev => { const t = ev.target;
+  if (t.id === "busca") { est.busca = t.value; const l = $("#lista"); if (l) l.innerHTML = listaClientes(); }
+  if (!est.ord) return;
+  if (/^or-/.test(t.id) && est.erro) { est.erro = ""; const e = $("#f-ordem .erro"); if (e) e.remove(); }
+  if (t.id === "or-msg") est.ord.msg = t.value;
+  if (t.id === "or-cod") est.ord.cod = t.value;
+  if (t.id === "or-dias") { est.ord.dias = t.value; const pv = $("#or-prev"), d = parseInt(t.value, 10);
+    if (pv) pv.textContent = /^\d+$/.test(t.value.trim()) && d >= 1 && d <= 400 ? "Nova validade: " + somaDias(t.dataset.base, d) : "Dias de 1 a 400";
+    document.querySelectorAll("[data-dias]").forEach(x => x.setAttribute("aria-pressed", String(String(d) === x.dataset.dias))); } });
 window.addEventListener("hashchange", aoMudarRota);
 let ultimoToque = Date.now();
 ["pointerdown", "keydown"].forEach(t => document.addEventListener(t, () => { ultimoToque = Date.now(); }, { passive: true }));
 setInterval(() => { if (est.passo === "dentro" && Date.now() - ultimoToque > INATIVO_MIN * 60000) sair("Saiu sozinho depois de " + INATIVO_MIN + " minutos sem uso."); }, 30000);
 setInterval(() => { if (est.passo === "dentro" && document.visibilityState === "visible") atualizar(true); }, ATUALIZA_S * 1000);
+setInterval(acompanhar, ACOMPANHA_S * 1000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && est.passo === "dentro" && est.lido && Date.now() - est.lido > 30000) atualizar(true); });
 (async function iniciar() {
   const s = guarda.ler();
